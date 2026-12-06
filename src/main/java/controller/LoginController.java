@@ -1,0 +1,123 @@
+package controller;
+
+import java.io.IOException;
+import java.sql.SQLException;
+
+import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.stage.Stage;
+import model.Model;
+import model.User;
+
+public class LoginController {
+	@FXML
+	private TextField name;
+	@FXML
+	private PasswordField password;
+	@FXML
+	private Label message;
+	@FXML
+	private Button login;
+	@FXML
+	private Button signup;
+
+	private Model model;
+	private Stage stage;
+	
+	public LoginController(Stage stage, Model model) {
+		this.stage = stage;
+		this.model = model;
+	}
+	
+	@FXML
+	public void initialize() {		
+		login.setOnAction(event -> login());
+		
+		signup.setOnAction(event -> signup());
+	}
+
+
+	public void login(){
+		//If name or password text field is not empty.
+		if (!name.getText().isEmpty() && !password.getText().isEmpty()) {
+			User user;
+			try {
+				// Find user in database
+				user = model.getUserDao().getUser(name.getText(), password.getText());
+				if (user != null) {
+					model.setCurrentUser(user);
+					try {
+						FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/LoanDashboardView.fxml"));
+						LoanDashboardController dashboardController = new LoanDashboardController (model);
+
+						loader.setController(dashboardController);
+						BorderPane root = loader.load();
+
+						dashboardController.dashboardShowStage(root);
+						name.clear();
+						password.clear();
+						stage.close();
+					}catch (IOException e) {
+						message.setText(e.getMessage());
+						message.setTextFill(Color.RED);
+					}
+				// Cannot find user and correct password in database
+				} else {
+					message.setText("Wrong username or password");
+					message.setTextFill(Color.RED);
+				}
+			// Username or password is empty
+			} catch (SQLException e) {
+				message.setText(e.getMessage());
+				message.setTextFill(Color.RED);
+			}
+
+		} else {
+			message.setText("Empty username or password");
+			message.setTextFill(Color.RED);
+		}
+		password.clear();
+	}
+
+
+
+	public void signup(){
+		try {
+			FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/SignupView.fxml"));
+
+			// Customize controller instance
+			SignupController signupController =  new SignupController(stage, model);
+
+			loader.setController(signupController);
+			VBox root = loader.load();
+
+			signupController.signupShowStage(root);
+
+			message.setText("");
+			name.clear();
+			password.clear();
+			stage.close();
+
+		} catch (IOException e) {
+			message.setText(e.getMessage());
+		}
+	}
+
+	public void loginShowStage(Pane root) {
+		Scene scene = new Scene(root, 500, 300);
+		stage.setScene(scene);
+		stage.setResizable(true);
+		stage.setTitle("Welcome");
+		stage.show();
+	}
+}
+
